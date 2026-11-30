@@ -64,144 +64,53 @@ function tileFill(c, tile, x, y, w, h) {
   c.restore();
 }
 
-// ---------- static layer: floors by room (matched to the real apartment) ----------
+// ---------- static layer: floors, rugs, walls, doors (all read from LAYOUT) ----------
+function rebuildFloorLayer() {
+  floorLayer = buildFloorLayer();
+}
 function buildFloorLayer() {
   const cv = document.createElement('canvas');
   cv.width = WORLD_W; cv.height = WORLD_H;
   const c = cv.getContext('2d');
   c.imageSmoothingEnabled = false;
 
-  tileFill(c, 'floor_concrete', 0, 0, WORLD_W, WORLD_H);          // base: stained concrete
-  tileFill(c, 'floor_carpet', 0, 0, 245, 445);                    // bedroom + creative studio
-  tileFill(c, 'floor_tile', 245, 0, 120, 125);                    // bathroom
-  tileFill(c, 'floor_tile', 365, 125, 235, 130);                  // laundry + storage
-  tileFill(c, 'floor_blonde', 365, 0, 235, 125);                  // upper-right corner
-  tileFill(c, 'floor_blonde', 0, 445, 345, 380);                  // living + dining: blonde hardwood
-  tileFill(c, 'floor_deck', 0, 825, WORLD_W, 75);                 // porch
+  LAYOUT.floors.forEach(f => tileFill(c, f.tile, f.x, f.y, f.w, f.h));
+  LAYOUT.furn.filter(f => f.floor).forEach(f => sprite(c, f.n, f.x, f.y));   // rugs & mats
 
-  // rugs & mats (floor level, under everything)
-  sprite(c, 'rug_yellow', 120, 268);
-  sprite(c, 'rug_swirl', 112, 626);
-  sprite(c, 'rug_blue', 115, 824);
-  sprite(c, 'mat_pink', 452, 640);
+  // purple LED strip along the top of any room flagged `led` (the real kitchen has one)
+  LAYOUT.rooms.filter(r => r.led).forEach(r => {
+    const g = c.createLinearGradient(0, r.y, 0, r.y + 40);
+    g.addColorStop(0, 'rgba(180,92,255,0.34)'); g.addColorStop(1, 'rgba(180,92,255,0)');
+    c.fillStyle = g; c.fillRect(r.x, r.y, r.w, 40);
+    c.fillStyle = '#b45cff'; c.fillRect(r.x, r.y, r.w, 3);
+  });
 
-  // kitchen LED strip glow (purple, like the real one)
-  const g = c.createLinearGradient(0, 521, 0, 560);
-  g.addColorStop(0, 'rgba(180,92,255,0.34)'); g.addColorStop(1, 'rgba(180,92,255,0)');
-  c.fillStyle = g; c.fillRect(345, 521, 255, 40);
-  c.fillStyle = '#b45cff'; c.fillRect(345, 520, 255, 3);
-
-  // walls
-  const walls = [
-    [245, 0, 120, 125], [0, 125, 245, 160], [0, 285, 245, 160], [245, 125, 120, 495],
-    [365, 125, 235, 130], [365, 420, 40, 55], [0, 620, 345, 115], [0, 735, 345, 90],
-    [345, 520, 255, 305], [0, 825, 600, 75]
-  ];
   c.strokeStyle = '#181311'; c.lineWidth = 3;
-  walls.forEach(([x, y, w, h]) => c.strokeRect(x, y, w, h));
+  LAYOUT.rooms.forEach(r => c.strokeRect(r.x, r.y, r.w, r.h));
   c.strokeStyle = 'rgba(148,140,160,0.35)'; c.lineWidth = 1;
-  walls.forEach(([x, y, w, h]) => c.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5));
-
-  // doorway openings
-  [[285, 121, 42, 9], [240, 185, 9, 36], [240, 345, 9, 36], [361, 175, 9, 36], [361, 438, 9, 24],
-   [175, 616, 48, 9], [341, 575, 9, 42], [175, 821, 48, 9], [435, 821, 48, 9]]
-    .forEach(([x, y, w, h]) => tileFill(c, 'floor_concrete', x, y, w, h));
+  LAYOUT.rooms.forEach(r => c.strokeRect(r.x + 2.5, r.y + 2.5, r.w - 5, r.h - 5));
+  LAYOUT.doors.forEach(d => tileFill(c, d.tile || 'floor_concrete', d.x, d.y, d.w, d.h));
   return cv;
 }
 
 // ---------- furniture: bottom-centre anchored, depth-sorted with the actors ----------
-// n: sprite name or () => name.  x,y: centre / base.  z: sort bias for items resting on others.
-// show: optional () => bool.
-const FURN = [
-  // Bathroom
-  { n: () => due('bath_refresh') ? 'toilet_dirty' : 'toilet', x: 338, y: 84 },
-  { n: () => due('bath_refresh') ? 'counter_red_messy' : 'counter_red', x: 292, y: 78 },
-  { n: () => (due('ivy_litter_scoop') || due('ivy_litter_dump')) ? 'litter_dirty' : 'litter_clean', x: 292, y: 120 },
-
-  // Bedroom (pink polka-dot bed, sunburst art, frosted closet, black purifier)
-  { n: 'sunburst', x: 110, y: 56 },
-  { n: () => (due('make_bed') || due('sheets')) ? 'bed_pink_messy' : 'bed_pink', x: 110, y: 112 },
-  { n: 'nightstand', x: 68, y: 100 }, { n: 'nightstand_b', x: 152, y: 100 },
-  { n: 'closet_frosted', x: 213, y: 72 },
-  { n: 'purifier', x: 24, y: 92 },
-  { n: 'bin_green', x: 204, y: 112 },
-  { n: 'laundry_pile', x: 44, y: 166, show: () => due('laundry') },
-  { n: 'squish_basket', x: 200, y: 222 },
-
-  // Creative studio (orange table, craft mat, keyboard on a stand, bins, tall mirror)
-  { n: 'table_orange', x: 50, y: 352 }, { n: 'table_orange', x: 82, y: 352 },
-  { n: 'craft_mat', x: 66, y: 330, z: 30 },
-  { n: 'chair', x: 66, y: 388 },
-  { n: 'mail', x: 40, y: 330, z: 30, show: () => due('studio_reset') },
-  { n: 'papers', x: 96, y: 330, z: 30, show: () => due('studio_reset') },
-  { n: 'keyboard_stand', x: 150, y: 378 },
-  { n: 'shelf_books', x: 212, y: 384 },
-  { n: 'mirror_tall', x: 14, y: 400 },
-  { n: 'bins_yellow', x: 40, y: 432 },
-
-  // Hall: launchpad console + tower fan
-  { n: 'tv_console_b', x: 325, y: 448 },
-  { n: 'mail', x: 316, y: 430, z: 40, show: () => due('launchpad') },
-  { n: 'papers', x: 336, y: 432, z: 40, show: () => due('launchpad') },
-  { n: 'tower_fan', x: 268, y: 300 },
-
-  // Laundry + storage
-  { n: 'washer', x: 385, y: 184 }, { n: 'dryer', x: 415, y: 184 },
-  { n: 'shirt_dark', x: 436, y: 226, show: () => due('laundry') },
-  { n: 'sock', x: 372, y: 228, show: () => due('laundry') },
-  { n: 'shirt_white', x: 404, y: 232, show: () => due('laundry') },
-  { n: 'wardrobe', x: 480, y: 192 }, { n: 'crate', x: 566, y: 204 },
-  { n: 'ironing', x: 530, y: 218 },
-
-  // Living room: TV wall, tree, blue velvet sectional, round coffee table
-  { n: 'tv', x: 107, y: 496 },
-  { n: 'neon', x: 206, y: 490 },
-  { n: 'tv_console', x: 86, y: 528 }, { n: 'tv_console_b', x: 128, y: 528 },
-  { n: 'tower_fan', x: 172, y: 530 },
-  { n: () => (Math.floor(tick / 40) % 2 ? 'tree_a' : 'tree_b'), x: 30, y: 548 },
-  { n: 'squish_basket', x: 215, y: 532 },
-  { n: 'coffee_table', x: 112, y: 612 },
-  { n: 'papers', x: 138, y: 600, z: 40, show: () => due('living_tidy') },
-  { n: 'sock', x: 96, y: 598, z: 40, show: () => due('living_tidy') },
-  { n: 'sofa_blue', x: 68, y: 668 }, { n: 'sofa_blue_long', x: 120, y: 668 },
-  { n: 'ottoman_blue', x: 196, y: 654 },
-
-  // Plant row (wilts when its quest is overdue)
-  { n: () => due('plants_thirsty') ? 'plant_palm_wilt' : 'plant_palm', x: 75, y: 730 },
-  { n: () => due('plants_chill') ? 'plant_pothos_wilt' : 'plant_pothos', x: 140, y: 730 },
-  { n: () => due('plants_mist') ? 'plant_fern_wilt' : 'plant_fern', x: 205, y: 730 },
-
-  // Dining: dark table, mustard chairs
-  { n: 'dining_table', x: 115, y: 808 },
-  { n: 'chair_mustard', x: 78, y: 806 }, { n: 'chair_mustard', x: 152, y: 806 },
-  { n: 'chair_mustard', x: 115, y: 782 },
-  { n: 'shelf_plants', x: 30, y: 822 },
-  { n: 'papers', x: 60, y: 786, show: () => due('vacuum') },
-  { n: 'papers', x: 236, y: 776, show: () => due('vacuum') },
-  { n: 'sock_b', x: 180, y: 764, show: () => due('vacuum') },
-
-  // Kitchen: crimson cabinets, black fridge, steel range, DishDrawer, bar + stools
-  { n: () => due('fridge') ? 'fridge_black_messy' : 'fridge_black', x: 372, y: 582 },
-  { n: 'stove_steel', x: 410, y: 566 },
-  { n: () => due('dishdrawer') ? 'dishdrawer_due' : 'dishdrawer_clean', x: 448, y: 566 },
-  { n: 'counter_red', x: 495, y: 566 },
-  { n: () => due('trash') ? 'trash_full' : 'trash_empty', x: 545, y: 566 },
-  { n: 'bar_counter', x: 500, y: 650 },
-  { n: 'stool_green', x: 472, y: 682 }, { n: 'stool_orange', x: 494, y: 682 },
-  { n: 'stool_red', x: 516, y: 682 }, { n: 'stool_teal', x: 538, y: 682 },
-  { n: 'tower_fan', x: 354, y: 660 },
-  { n: () => (due('ivy_food_am') || due('ivy_food_pm')) ? 'bowl_food_empty' : 'bowl_food', x: 392, y: 718 },
-  { n: () => due('ivy_bowls') ? 'bowl_water_dirty' : 'bowl_water', x: 432, y: 718 },
-  // work-from-home nook
-  { n: 'desk_light', x: 560, y: 792 },
-  { n: 'monitor', x: 560, y: 770, z: 30 },
-  { n: 'keyboard_pink', x: 560, y: 784, z: 30 },
-  { n: 'office_chair', x: 560, y: 820 },
-
-  // Porch
-  { n: 'plant_tall', x: 80, y: 872 }, { n: 'plant_leafy', x: 150, y: 874 },
-  { n: 'plant_monstera', x: 330, y: 870 }, { n: 'plant_bushy', x: 500, y: 872 }
-];
+// Item shape (see js/layout.js): n sprite, x/y base-centre, z sort bias,
+// alt + due:[taskIds]  -> swap to `alt` while any of those tasks is overdue
+// mess:[taskIds]       -> only drawn while any of those tasks is overdue
+// alt + blink          -> alternate n/alt over time (the tree lights)
+const anyDue = ids => ids.some(id => due(id));
+function furnName(f) {
+  if (!f.alt) return f.n;
+  if (f.blink) return Math.floor(tick / 40) % 2 ? f.alt : f.n;
+  return f.due && anyDue(f.due) ? f.alt : f.n;
+}
+const furnVisible = f => !f.mess || anyDue(f.mess);
+function spriteBox(name, cx, baseY) {
+  const r = ATLAS_RECTS[name];
+  if (!r) return { x: cx - 8, y: baseY - 16, w: 16, h: 16 };
+  const w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
+  return { x: Math.round(cx - w / 2), y: Math.round(baseY - h), w, h };
+}
 
 // ---------- actors ----------
 function drawMaddy(c) {
@@ -275,9 +184,7 @@ function drawAlertBubble(c, x, y, labelText = '!') {
 function drawRoomDimming(c) {
   if (state.activeRoom === 'all' || state.activeRoom === 'maddy') return;
   c.fillStyle = 'rgba(18, 13, 12, 0.55)';
-  if (state.activeRoom !== 'bath_laundry') { c.fillRect(245, 0, 120, 125); c.fillRect(365, 125, 235, 130); }
-  if (state.activeRoom !== 'bed_studio') c.fillRect(0, 0, 245, 445);
-  if (state.activeRoom !== 'living_kitchen') { c.fillRect(0, 620, 345, 205); c.fillRect(345, 520, 255, 305); c.fillRect(0, 825, 600, 75); }
+  LAYOUT.rooms.forEach(r => { if (r.group !== state.activeRoom) c.fillRect(r.x, r.y, r.w, r.h); });
 }
 
 // ---------- frame ----------
@@ -296,9 +203,9 @@ function drawWorld() {
   c.drawImage(floorLayer, 0, 0);
 
   const items = [];
-  for (const f of FURN) {
-    if (f.show && !f.show()) continue;
-    items.push({ k: f.y + (f.z || 0), draw: () => sprite(c, typeof f.n === 'function' ? f.n() : f.n, f.x, f.y) });
+  for (const f of LAYOUT.furn) {
+    if (f.floor || !furnVisible(f)) continue;
+    items.push({ k: f.y + (f.z || 0), draw: () => sprite(c, furnName(f), f.x, f.y) });
   }
   items.push({ k: maddy.y, draw: () => drawMaddy(c) });
   items.push({ k: ivy.y + 6, draw: () => drawIvy(c) });
@@ -306,10 +213,11 @@ function drawWorld() {
   items.forEach(i => i.draw());
 
   drawRoomDimming(c);
-  allTasks().forEach(t => {
+  if (!window.HIDE_ALERTS) allTasks().forEach(t => {
     if (t.baseline && state.activeRoom !== 'maddy') return;
     if (isTaskDue(t)) drawAlertBubble(c, t.x, t.y - 44, '!');
   });
   drawMaddyBubble(c);
   drawIvyBubble(c);
+  if (window.afterDraw) window.afterDraw(c);
 }

@@ -95,12 +95,13 @@ function walkMaddyTo(destX, destY, taskObj = null) {
   const endZone = getRoomZone(cx, cy);
   const wps = [];
   if (startZone !== endZone) {
-    if (DOORWAYS[startZone]) wps.push({ ...DOORWAYS[startZone] });
+    const sd = doorFor(startZone), ed = doorFor(endZone);
+    if (sd) wps.push(sd);
     if (startZone !== 'hall' && endZone !== 'hall') {
-      wps.push({ x: HALL_X, y: DOORWAYS[startZone] ? DOORWAYS[startZone].y : maddy.y });
-      if (DOORWAYS[endZone]) wps.push({ x: HALL_X, y: DOORWAYS[endZone].y });
+      wps.push({ x: HALL_X(), y: sd ? sd.y : maddy.y });
+      if (ed) wps.push({ x: HALL_X(), y: ed.y });
     }
-    if (DOORWAYS[endZone]) wps.push({ ...DOORWAYS[endZone] });
+    if (ed) wps.push(ed);
   }
   wps.push({ x: cx, y: cy });
   const first = wps.shift();
@@ -147,7 +148,7 @@ function completeTask(task) {
   maddy.speech = newLevel > prevLevel ? `LEVEL UP! LV.${newLevel}` : `+${gain} XP!`;
 
   if (task.id.startsWith('ivy_food')) {
-    ivy.x = 420; ivy.y = 722; ivy.tx = ivy.x; ivy.ty = ivy.y;
+    [ivy.x, ivy.y] = LAYOUT.ivy.food; ivy.tx = ivy.x; ivy.ty = ivy.y;
     ivy.state = 'eat'; ivy.timer = 220; ivy.speech = 'Purrrr ♥';
     playBeep('meow');
   } else {
@@ -206,16 +207,13 @@ function saveManualNote(text) {
 // Word boundaries matter: the old /cat|fur/ matched "locate", "further", "category"...
 const ROUTES = [
   { re: /\b(tv|echo|alexa|hvac|filter|wi-?fi|manual|remote|fire ?tv|repair|broken|fix(ing)?)\b/i, manual: true },
-  { re: /\b(pain|jaw|neck|electrolytes?|rest|doctor|stretch|mobility)\b/i, room: 'maddy', cat: 'Maddy Care', x: 172, y: 120 },
-  { re: /\b(ivy|cat|litter|vet|kibble|claws?|fur|brush)\b/i, room: 'living_kitchen', cat: "Ivy's Care", x: 430, y: 732 },
-  { re: /\b(plants?|water(ing)?|mist(ing)?|soil|monstera|pothos|fern)\b/i, room: 'living_kitchen', cat: 'Plant Care', x: 140, y: 742 },
-  { re: /\b(dish(es|washer)?|kitchen|fridge|trash|recycling|groceries|counter)\b/i, room: 'living_kitchen', cat: 'Daily Home Reset', x: 448, y: 584 },
-  { re: /\b(laundry|clothes|bath(room)?|shower|toilet)\b/i, room: 'bath_laundry', cat: 'Daily Home Reset', x: 400, y: 200 },
-  { re: /\b(bed|sheets?|studio|desk|creative)\b/i, room: 'bed_studio', cat: 'Daily Home Reset', x: 145, y: 275 }
+  { re: /\b(pain|jaw|neck|electrolytes?|rest|doctor|stretch|mobility)\b/i, room: 'maddy', cat: 'Maddy Care' },
+  { re: /\b(ivy|cat|litter|vet|kibble|claws?|fur|brush)\b/i, room: 'living_kitchen', cat: "Ivy's Care" },
+  { re: /\b(plants?|water(ing)?|mist(ing)?|soil|monstera|pothos|fern)\b/i, room: 'living_kitchen', cat: 'Plant Care' },
+  { re: /\b(dish(es|washer)?|kitchen|fridge|trash|recycling|groceries|counter)\b/i, room: 'living_kitchen', cat: 'Daily Home Reset' },
+  { re: /\b(laundry|clothes|bath(room)?|shower|toilet)\b/i, room: 'bath_laundry', cat: 'Daily Home Reset' },
+  { re: /\b(bed|sheets?|studio|desk|creative)\b/i, room: 'bed_studio', cat: 'Daily Home Reset' }
 ];
-const REROUTE_SPOTS = {
-  living_kitchen: [240, 700], bed_studio: [145, 250], bath_laundry: [340, 140], maddy: [172, 120]
-};
 
 function captureThought() {
   const inp = document.getElementById('brainInput');
@@ -228,10 +226,11 @@ function captureThought() {
     openModal('manualsModal');
     return;
   }
-  const route = hit || { room: 'living_kitchen', cat: 'Daily Home Reset', x: 112, y: 690 };
+  const route = hit || { room: 'living_kitchen', cat: 'Daily Home Reset' };
+  const [fx, fy] = groupFocus(route.room);
   const newTask = {
     id: 'custom_' + Date.now(), name: text, room: route.room, cat: route.cat,
-    cycleDays: 1, xp: 20, hp: 4, x: route.x, y: route.y
+    cycleDays: 1, xp: 20, hp: 4, x: fx, y: fy
   };
   state.customTasks.unshift(newTask);
   state.lastDone[newTask.id] = 0;
@@ -253,7 +252,7 @@ function rerouteCustom(id, room) {
   const t = state.customTasks.find(x => x.id === id);
   if (!t) return;
   t.room = room;
-  [t.x, t.y] = REROUTE_SPOTS[room] || REROUTE_SPOTS.living_kitchen;
+  [t.x, t.y] = groupFocus(room);
   saveState();
   document.getElementById('brainToast').style.display = 'none';
   renderUI();
@@ -315,14 +314,14 @@ function updateActors() {
     ivy.timer--;
     if (ivy.timer === 0 && ivy.state === 'eat') { ivy.state = 'nap'; ivy.speech = ''; }
   } else if (hungry) {
-    ivy.tx = 430; ivy.ty = 722; ivy.speech = 'MEOW! Food?';
+    [ivy.tx, ivy.ty] = LAYOUT.ivy.food; ivy.speech = 'MEOW! Food?';
   } else if (litter) {
-    ivy.tx = 278; ivy.ty = 112; ivy.speech = 'MEOW! Litter!';
+    [ivy.tx, ivy.ty] = LAYOUT.ivy.litter; ivy.speech = 'MEOW! Litter!';
   } else {
     ivy.speech = '';
     if (tick % 360 === 0) {
       // places Ivy actually lounges: sofa rug, kitchen mat, bed, hall
-      const spots = [[190, 660], [408, 640], [150, 215], [300, 520], [120, 745]];
+      const spots = LAYOUT.ivy.rest;
       const pick = spots[Math.floor(Math.random() * spots.length)];
       ivy.tx = pick[0]; ivy.ty = pick[1];
     }

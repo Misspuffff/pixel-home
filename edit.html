@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Life Kiosk — Layout Editor</title>
+<link rel="icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  html, body { height: 100%; }
+  body { overflow: auto; }
+  .ed { display: flex; gap: 10px; padding: 8px; height: 100dvh; box-sizing: border-box; }
+  .ed .stage { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: center; }
+  .ed canvas#gameCanvas { display: block; background: #0f0b0a; border: 3px solid var(--border); border-radius: 8px; touch-action: none; image-rendering: pixelated; }
+  .ed .side { flex: 1; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+  /* landscape: map fits the height, panel takes the rest */
+  @media (min-aspect-ratio: 1/1) {
+    .ed { flex-direction: row; }
+    .ed .stage canvas#gameCanvas { height: calc(100dvh - 22px); width: calc((100dvh - 22px) * 2 / 3); }
+  }
+  /* portrait: map on top, panel scrolls underneath */
+  @media (max-aspect-ratio: 1/1) {
+    .ed { flex-direction: column; }
+    .ed .stage canvas#gameCanvas { width: min(100%, calc((100dvh - 330px) * 2 / 3)); height: auto; aspect-ratio: 2/3; }
+    .ed .stage { justify-content: center; }
+  }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .bar select, .bar button, .chip, .row button, .mini, .nudge button { background: var(--panel-light); color: var(--text); border: 1px solid var(--border-hi); border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; min-height: 40px; }
+  .chip { min-height: 40px; }
+  .chip.on { background: var(--accent); color: #1a1513; border-color: #fff; }
+  .chip.sm { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+  .mini { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+  .danger { border-color: var(--danger) !important; color: #ffb3b3 !important; }
+  .pick { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row select, .n input, .n select { background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 14px; min-height: 38px; }
+  .n { display: flex; flex-direction: column; font-size: 10px; color: var(--muted); gap: 2px; text-transform: uppercase; }
+  .n input[type=number] { width: 78px; }
+  .n input:not([type=number]) { width: 112px; }
+  .chk { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin: 6px 0; }
+  .chk input { width: 20px; height: 20px; }
+  .hint { font-size: 12px; color: var(--muted); margin: 6px 0; }
+  .nudge button { min-width: 44px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--accent); }
+  #tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; margin-top: 6px; }
+  .thumb { background: #14100e; border: 1px solid var(--border); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-height: 64px; color: var(--muted); }
+  .thumb canvas { image-rendering: pixelated; max-width: 100%; }
+  .thumb span { font-size: 9px; word-break: break-all; text-align: center; }
+  #exportBox { display: none; width: 100%; height: 90px; margin-top: 6px; background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: 11px monospace; user-select: text; }
+  #traySearch { width: 100%; background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px; font-size: 14px; }
+  .small { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="ed">
+  <div class="stage">
+    <canvas id="gameCanvas" width="600" height="900" role="img" aria-label="Layout editor canvas"></canvas>
+    <div class="canvas-error" id="canvasError" style="display:none"></div>
+  </div>
+  <div class="side">
+    <div class="bar">
+      <button data-top="undo">↶ Undo</button>
+      <button data-top="redo">↷ Redo</button>
+      <select id="snap" aria-label="Snap"><option value="1">Snap: off</option><option value="4">Snap 4</option><option value="8" selected>Snap 8</option><option value="16">Snap 16</option></select>
+      <label class="chk" style="margin:0"><input type="checkbox" id="grid" checked> Grid</label>
+      <select id="mode" aria-label="Preview state"><option value="messy" selected>Show: messy</option><option value="clean">Show: clean</option><option value="live">Show: live</option></select>
+    </div>
+    <div class="card"><h3>EDIT</h3><div id="layers" class="pick"></div><div id="props"></div></div>
+    <div class="card"><h3>ADD FURNITURE</h3><input id="traySearch" placeholder="Search sprites… (sofa, plant, lamp)"><div id="tray"></div></div>
+    <div class="card">
+      <h3>FINISH</h3>
+      <div class="bar"><button data-top="copy">Copy layout</button><button data-top="download">Download layout.js</button><button id="preview">Preview in game ↗</button><button data-top="reset" class="danger">Reset draft</button></div>
+      <div id="exportMsg" class="small"></div><textarea id="exportBox" readonly></textarea>
+      <div id="draftNote" class="small">Changes autosave as a draft on this device.</div>
+    </div>
+  </div>
+</div>
+<script>window.EDIT_MODE = true;</script>
+<script src="assets/manifest.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/layout-loader.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

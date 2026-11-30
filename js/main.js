@@ -15,4 +15,4 @@ function boot() {
   initSprites();                          // async; loop shows "Loading sprites…" until ready
   requestAnimationFrame(gameLoop);
 }
-boot();
+if (!window.EDIT_MODE) boot();

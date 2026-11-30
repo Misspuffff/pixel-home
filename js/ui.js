@@ -103,10 +103,7 @@ function renderUI() {
 function selectRoom(roomId) {
   state.activeRoom = roomId;
   saveState();
-  if (roomId === 'living_kitchen') walkMaddyTo(240, 700);
-  else if (roomId === 'bed_studio') walkMaddyTo(145, 250);
-  else if (roomId === 'bath_laundry') walkMaddyTo(305, 150);
-  else if (roomId === 'maddy') walkMaddyTo(305, 520);
+  if (roomId !== 'all') { const [fx, fy] = groupFocus(roomId); walkMaddyTo(fx, fy); }
   renderUI();
 }
 

@@ -114,25 +114,15 @@ const ROOM_DEFS = [
   { id: 'maddy', label: '💜 MADDY CARE' }
 ];
 
-// Doorways Mini-Maddy routes through, and which zone a world point is in.
-const HALL_X = 305;
-const DOORWAYS = {
-  bath: { x: 305, y: 125 },
-  laundry: { x: 365, y: 190 },
-  bed: { x: 245, y: 200 },
-  studio: { x: 245, y: 360 },
-  living: { x: 200, y: 620 },
-  kitchen: { x: 345, y: 595 },
-  porch: { x: 300, y: 825 }
-};
-
-function getRoomZone(x, y) {
-  if (y <= 125 && x >= 245 && x <= 365) return 'bath';
-  if (y > 125 && y <= 255 && x > 365 && x <= 450) return 'laundry';
-  if (x < 245 && y <= 285) return 'bed';
-  if (x < 245 && y > 285 && y <= 445) return 'studio';
-  if (y >= 520 && y < 825 && x > 345 && x <= 555) return 'kitchen';
-  if (y >= 825) return 'porch';
-  if (y >= 620 && x >= 0 && x <= 345) return 'living';
-  return 'hall';
+// Zones, doors and the hallway spine come from js/layout.js (edit them with edit.html).
+const HALL_X = () => LAYOUT.hallX;
+const roomAt = (x, y) => LAYOUT.rooms.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+function getRoomZone(x, y) { const r = roomAt(x, y); return r ? r.zone : 'hall'; }
+function doorFor(zone) {
+  const d = LAYOUT.doors.find(d => d.zone === zone);
+  return d ? { x: Math.round(d.x + d.w / 2), y: Math.round(d.y + d.h / 2) } : null;
 }
+function groupFocus(group) { return (LAYOUT.focus[group] || LAYOUT.focus.living_kitchen).slice(); }
+
+// Task stand points live in the layout so moving furniture can move them too.
+TASKS.forEach(t => { const p = LAYOUT.stands && LAYOUT.stands[t.id]; if (p) { t.x = p[0]; t.y = p[1]; } });
