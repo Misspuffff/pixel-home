@@ -1,0 +1,4 @@
+# Raw third-party packs: licenses (esp. Messy) forbid redistributing them. Keep local only.
+art-source/packs/
+__pycache__/
+.DS_Store

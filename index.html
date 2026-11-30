@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1513">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life Kiosk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Life Kiosk — Home &amp; Ivy 16-Bit Sprite Kiosk</title>
+<link rel="icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hud-header">
+  <div class="hud-top-row">
+    <div class="brand-box">
+      <span class="brand-badge pixel-font">LIFE KIOSK</span>
+      <div>
+        <div class="brand-title">Home &amp; Ivy 16-Bit Sprite Kiosk <span id="levelBadge" style="color:var(--gold);font-size:12px;">LV.1</span></div>
+        <div class="brand-sub" id="clockSubtitle">Powered by Life Notebook • Tap any room/object or quest to walk Maddy</div>
+      </div>
+    </div>
+
+    <div class="rpg-bars">
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span style="color:#f28b82;">♥ MADDY QOL (HP)</span>
+          <span id="hpText">80 / 100</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill hp-fill" id="hpBar" style="width:80%"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span style="color:var(--gold);">★ HOMEKEEPER XP</span>
+          <span id="xpText">45 / 150 XP</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill xp-fill" id="xpBar" style="width:30%"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn-hud" onclick="openModal('manualsModal')">📘 SUPPORT DESK</button>
+      <button class="btn-hud" onclick="openModal('spritesModal')">🎨 SPRITES</button>
+      <button class="btn-hud" onclick="openModal('simModal')">⏱ SIMULATOR</button>
+    </div>
+  </div>
+
+  <div class="brain-bar">
+    <input id="brainInput" class="brain-input" type="text" placeholder="🧠 External Brain: Park a stray thought, errand, or appliance fix — auto-routes to matching section..." onkeydown="if(event.key==='Enter') captureThought()" />
+    <button class="brain-btn" onclick="captureThought()">PARK THOUGHT</button>
+  </div>
+  <div id="brainToast" class="brain-toast">
+    <span id="brainToastMsg">Filed!</span>
+    <div class="route-pills" id="brainRoutePills"></div>
+  </div>
+</header>
+
+<nav class="room-tabs" id="roomTabs"></nav>
+
+<main class="main-grid">
+  <section class="stage-card">
+    <div class="stage-header">
+      <strong class="pixel-font" style="font-size:13px;color:var(--accent);" id="stageRoomTitle">🏠 FULL FLOORPLAN</strong>
+      <div class="mode-pills">
+        <button class="pill-btn active" id="btnSound" onclick="toggleSound()">🔊 SFX ON</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="600" height="900" role="img" aria-label="Top-down floorplan of Maddy's apartment. Tap furniture to send Mini-Maddy to do that chore."></canvas>
+      <div class="canvas-error" id="canvasError" style="display:none"></div>
+    </div>
+    <div class="stage-footer">
+      <span id="statusBanner">Mini-Maddy is ready. Tap any room or object along the hallway spine to walk over!</span>
+      <span>Red <strong>!</strong> = Needs care now</span>
+    </div>
+  </section>
+
+  <section class="side-panel">
+    <div id="tuesdayBanner" class="tuesday-banner" style="display:none;">
+      <div>
+        <div style="font-size:12px;font-weight:900;color:var(--gold);">🥬 MISFITS MARKET TUESDAY PREP</div>
+        <div style="font-size:11px;color:#e8e3d5;">Clear kitchen fridge shelf space for Tuesday delivery</div>
+      </div>
+      <button class="btn-hud" style="background:var(--gold);color:#1a1513;border-color:#fff;" onclick="triggerTask('fridge')">LOG FRIDGE PREP</button>
+    </div>
+
+    <div class="card-box">
+      <div class="card-title">
+        <span style="color:#e6a8d7;">💜 BODY CARE &amp; ENERGY</span>
+        <span style="font-size:11px;color:var(--muted);" id="baselineCount">3/4 daily</span>
+      </div>
+      <div class="checkin-grid">
+        <button class="checkin-btn active" data-mood="steady" onclick="setMood('steady')">✨ Steady</button>
+        <button class="checkin-btn" data-mood="foggy" onclick="setMood('foggy')">🌫 Brain Fog</button>
+        <button class="checkin-btn" data-mood="achy" onclick="setMood('achy')">🦴 Achy</button>
+        <button class="checkin-btn" data-mood="low" onclick="setMood('low')">🪫 Low Batt</button>
+      </div>
+      <div class="pacing-note" id="pacingNote">Steady energy! Great time to knock out 1–2 visual anchors and enjoy a cozy room.</div>
+      <div id="maddyBaselineList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+    </div>
+
+    <div class="card-box">
+      <div class="card-title">
+        <span style="color:var(--accent);" id="questListHeader">ACTIVE HOME &amp; IVY QUESTS</span>
+        <span style="font-size:11px;color:var(--muted);" id="dueSummary">0 due</span>
+      </div>
+      <div class="quest-list" id="questList"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="manualsModal" onclick="if(event.target===this) closeModal('manualsModal')">
+  <div class="modal-card">
+    <div class="modal-top">
+      <strong class="pixel-font" style="font-size:15px;color:var(--accent);">📘 HOME SUPPORT DESK (POWERED BY LIFE NOTEBOOK)</strong>
+      <button class="btn-hud" onclick="closeModal('manualsModal')">✕ CLOSE</button>
+    </div>
+    <input id="manualSearch" class="brain-input" style="width:100%;margin-bottom:10px;" placeholder="Search Echo Show 5, Echo Spot, Fire TV NS-42F201NA23, DishDrawer, HVAC..." oninput="renderManuals()" />
+    <div id="manualsContainer"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="spritesModal" onclick="if(event.target===this) closeModal('spritesModal')">
+  <div class="modal-card">
+    <div class="modal-top">
+      <strong class="pixel-font" style="font-size:15px;color:var(--sage);">🎨 SPRITE SHEETS</strong>
+      <button class="btn-hud" onclick="closeModal('spritesModal')">✕ CLOSE</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      Baked by <code>python3 tools/build_assets.py</code> from <code>art-source/</code>. Edit the sources, re-run, reload.
+    </p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+      <div class="manual-card"><h4>Mini-Maddy (assets/maddy.png)</h4><div id="previewMaddy"></div></div>
+      <div class="manual-card"><h4>Ivy (assets/ivy.png)</h4><div id="previewIvy"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="simModal" onclick="if(event.target===this) closeModal('simModal')">
+  <div class="modal-card" style="max-width:460px;">
+    <div class="modal-top">
+      <strong class="pixel-font" style="font-size:15px;color:var(--gold);">⏱ ACCOUNTABILITY &amp; TIME SIMULATOR</strong>
+      <button class="btn-hud" onclick="closeModal('simModal')">✕ CLOSE</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);">
+      Because the kiosk only moves forward when you complete real-life tasks, neglecting items causes plants to wilt, dishes/laundry/trash to pile up, Ivy to meow for food/litter, and Maddy's QOL HP to drop. Test how your apartment reacts below:
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <button class="btn-hud" onclick="simulateDays(1)">⏩ Fast-Forward +1 Day</button>
+      <button class="btn-hud" style="border-color:var(--danger);" onclick="simulateDays(3)">⚠️ Simulate +3 Days Neglect</button>
+      <button class="btn-hud" style="border-color:var(--danger);" onclick="simulateDays(7)">🥀 Simulate +7 Days Neglect</button>
+      <button class="btn-hud" style="border-color:var(--sage);" onclick="completeAllToday()">✨ Complete All Today</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px;">MOVE YOUR SAVE BETWEEN DEVICES</div>
+      <textarea id="saveBox" class="brain-input" style="width:100%;height:64px;font-size:12px;" placeholder="Tap Copy save here, or paste a save from another device and tap Load"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+        <button class="btn-hud" onclick="doExport()">Copy save</button>
+        <button class="btn-hud" onclick="doImport()">Load pasted save</button>
+      </div>
+      <div id="saveMsg" style="font-size:11px;color:var(--muted);margin-top:6px;min-height:14px;"></div>
+    </div>
+    <button class="btn-hud" style="width:100%;background:#3a2020;" onclick="hardResetAll()">Reset All Save Data</button>
+  </div>
+</div>
+
+<div class="toast-undo" id="undoToast">
+  <span id="undoText">Completed!</span>
+  <button class="btn-hud" style="padding:3px 8px;" onclick="undoLast()">UNDO</button>
+</div>
+
+<script src="assets/manifest.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
