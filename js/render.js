@@ -48,21 +48,34 @@ function resizeCanvas() {
 
 // ---------- sprite helpers ----------
 // o = optional { rot: 0|90|180|270, flip: bool }. Anchor stays bottom-centre of the
-// (rotated) bounding box, so a turned piece still sits where you dropped it.
+// (turned) bounding box, so a turned piece still sits where you dropped it.
+//
+// Turning a front-facing sprite by rotating its pixels lays it on its side, so the atlas
+// carries baked side/back views as `<name>~90|180|270` (tools/build_views.py). When one
+// exists it is drawn upright; otherwise (rugs, mats, keyboards, toilets: plan views) the
+// plain sprite is rotated. Round/symmetric pieces ignore rot altogether.
+const ROT_INVARIANT = /^(stool_|trash_|bin_|plant_|tree_|squish_)/;
+function turnOf(name, o) {
+  const rot = o && o.rot ? ((o.rot % 360) + 360) % 360 : 0;
+  if (!rot || ROT_INVARIANT.test(name)) return { key: name, rot: 0, view: false };
+  const k = name + '~' + rot;
+  return ATLAS_RECTS[k] ? { key: k, rot: 0, view: true } : { key: name, rot, view: false };
+}
 function sprite(c, name, cx, baseY, o) {
-  const r = ATLAS_RECTS[name];
+  const t = turnOf(name, o);
+  const r = ATLAS_RECTS[t.key];
   if (!r) return;
   const w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
-  const rot = o && o.rot ? o.rot : 0, flip = !!(o && o.flip);
-  if (!rot && !flip) {
+  const flip = !!(o && o.flip);
+  if (!t.rot && !flip) {
     c.drawImage(ATLAS, r[0], r[1], r[2], r[3], Math.round(cx - w / 2), Math.round(baseY - h), w, h);
     return;
   }
   const b = spriteBox(name, cx, baseY, o);
   c.save();
   c.translate(b.x + b.w / 2, b.y + b.h / 2);
-  c.rotate(rot * Math.PI / 180);
-  if (flip) c.scale(-1, 1);
+  c.rotate(t.rot * Math.PI / 180);
+  if (flip) c.scale(-1, 1);           // on a baked view this mirrors it left<->right (faces the other way)
   c.drawImage(ATLAS, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h);
   c.restore();
 }
@@ -119,10 +132,11 @@ function furnName(f) {
 }
 const furnVisible = f => !f.mess || anyDue(f.mess);
 function spriteBox(name, cx, baseY, o) {
-  const r = ATLAS_RECTS[name];
+  const t = turnOf(name, o);
+  const r = ATLAS_RECTS[t.key];
   if (!r) return { x: cx - 8, y: baseY - 16, w: 16, h: 16 };
   let w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
-  if (o && o.rot % 180) [w, h] = [h, w];            // quarter turns swap width and height
+  if (t.rot % 180) [w, h] = [h, w];                 // plain-rotated quarter turns swap width and height
   return { x: Math.round(cx - w / 2), y: Math.round(baseY - h), w, h };
 }
 

@@ -613,6 +613,11 @@ def build_atlas():
     S["bowl_water"] = bowl("#7ec4d8", "#65a3a6", "#9fd8ea")
     S["bowl_water_dirty"] = bowl("#8a8060", "#8a796d", "#8a8060")
 
+    # --- Side / back views for furniture that the layout turns ---
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_views
+    print("perspective views:", ", ".join(build_views.add_views(S)))
+
     # --- Pack into a shelf atlas ---
     names = sorted(S, key=lambda n: (-S[n].height, n))
     W = 512

@@ -204,7 +204,7 @@
 
   function renderPanel() {
     renderLayers();
-    const names = Object.keys(ATLAS_RECTS).filter(n => !/^(floor_|wall_)/.test(n)).sort();
+    const names = Object.keys(ATLAS_RECTS).filter(n => !/^(floor_|wall_)|~/.test(n)).sort();
     let h = '';
     const listing = listHtml();
     if (layer === 'walk') h += '<p class="hint">Tap anywhere on the map to send Maddy there. Use it to check her routes after changing rooms or doors.</p>';
@@ -333,7 +333,7 @@
 
   function buildTray() {
     const grid = $('#tray');
-    const names = Object.keys(ATLAS_RECTS).filter(n => !/^(floor_|wall_)/.test(n)).sort();
+    const names = Object.keys(ATLAS_RECTS).filter(n => !/^(floor_|wall_)|~/.test(n)).sort();
     grid.innerHTML = '';
     names.forEach(n => {
       const r = ATLAS_RECTS[n];

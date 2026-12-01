@@ -22,6 +22,7 @@ art-source/
   characters/       the two AI-made character sheets (white background)
   packs/            raw purchased/free packs — git-ignored, local only
 tools/build_assets.py   art-source -> assets/ (partial builds keep the rest of the manifest)
+tools/build_views.py    side/back views (`name~90|180|270`) for furniture the layout turns
 tools/make_icons.py     home-screen icons
 manifest.webmanifest    home-screen app metadata
 ```
