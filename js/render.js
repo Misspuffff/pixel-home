@@ -47,11 +47,24 @@ function resizeCanvas() {
 }
 
 // ---------- sprite helpers ----------
-function sprite(c, name, cx, baseY) {
+// o = optional { rot: 0|90|180|270, flip: bool }. Anchor stays bottom-centre of the
+// (rotated) bounding box, so a turned piece still sits where you dropped it.
+function sprite(c, name, cx, baseY, o) {
   const r = ATLAS_RECTS[name];
   if (!r) return;
   const w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
-  c.drawImage(ATLAS, r[0], r[1], r[2], r[3], Math.round(cx - w / 2), Math.round(baseY - h), w, h);
+  const rot = o && o.rot ? o.rot : 0, flip = !!(o && o.flip);
+  if (!rot && !flip) {
+    c.drawImage(ATLAS, r[0], r[1], r[2], r[3], Math.round(cx - w / 2), Math.round(baseY - h), w, h);
+    return;
+  }
+  const b = spriteBox(name, cx, baseY, o);
+  c.save();
+  c.translate(b.x + b.w / 2, b.y + b.h / 2);
+  c.rotate(rot * Math.PI / 180);
+  if (flip) c.scale(-1, 1);
+  c.drawImage(ATLAS, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h);
+  c.restore();
 }
 
 function tileFill(c, tile, x, y, w, h) {
@@ -75,7 +88,7 @@ function buildFloorLayer() {
   c.imageSmoothingEnabled = false;
 
   LAYOUT.floors.forEach(f => tileFill(c, f.tile, f.x, f.y, f.w, f.h));
-  LAYOUT.furn.filter(f => f.floor).forEach(f => sprite(c, f.n, f.x, f.y));   // rugs & mats
+  LAYOUT.furn.filter(f => f.floor).forEach(f => sprite(c, f.n, f.x, f.y, f));   // rugs & mats
 
   // purple LED strip along the top of any room flagged `led` (the real kitchen has one)
   LAYOUT.rooms.filter(r => r.led).forEach(r => {
@@ -105,10 +118,11 @@ function furnName(f) {
   return f.due && anyDue(f.due) ? f.alt : f.n;
 }
 const furnVisible = f => !f.mess || anyDue(f.mess);
-function spriteBox(name, cx, baseY) {
+function spriteBox(name, cx, baseY, o) {
   const r = ATLAS_RECTS[name];
   if (!r) return { x: cx - 8, y: baseY - 16, w: 16, h: 16 };
-  const w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
+  let w = Math.round(r[2] * PS), h = Math.round(r[3] * PS);
+  if (o && o.rot % 180) [w, h] = [h, w];            // quarter turns swap width and height
   return { x: Math.round(cx - w / 2), y: Math.round(baseY - h), w, h };
 }
 
@@ -205,7 +219,7 @@ function drawWorld() {
   const items = [];
   for (const f of LAYOUT.furn) {
     if (f.floor || !furnVisible(f)) continue;
-    items.push({ k: f.y + (f.z || 0), draw: () => sprite(c, furnName(f), f.x, f.y) });
+    items.push({ k: f.y + (f.z || 0), draw: () => sprite(c, furnName(f), f.x, f.y, f) });
   }
   items.push({ k: maddy.y, draw: () => drawMaddy(c) });
   items.push({ k: ivy.y + 6, draw: () => drawIvy(c) });

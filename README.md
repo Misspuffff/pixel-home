@@ -38,7 +38,7 @@ Never edit `assets/*` by hand; it is regenerated.
 
 ## Editing the layout
 
-Open `edit.html` (on Pages: `/pixel-home/edit.html`). Drag furniture, resize rooms/floors/doors, move the spots where Maddy and Ivy stand, add sprites from the tray, and use *Test walk* to check routes. Changes autosave as a draft in that browser; *Preview in game* shows the draft in the real game. When happy, *Copy layout* and paste the text over `js/layout.js`. The game never reads the draft unless the URL has `?draft`.
+Open `edit.html` (on Pages: `/pixel-home/edit.html`). Drag furniture (turn it in 90° steps, or flip it), resize rooms/floors/doors, move the spots where Maddy and Ivy stand, add sprites from the tray, and use *Test walk* to check routes. Changes autosave as a draft in that browser; *Preview in game* shows the draft in the real game. When happy, *Copy layout* and paste the text over `js/layout.js`. The game never reads the draft unless the URL has `?draft`.
 
 ## Saves & iPad
 

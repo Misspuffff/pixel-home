@@ -58,7 +58,7 @@
     return out;
   }
 
-  const furnBox = f => spriteBox(furnName(f), f.x, f.y);
+  const furnBox = f => spriteBox(furnName(f), f.x, f.y, f);
   function inBox(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
 
   function hitTest(x, y) {
@@ -208,6 +208,7 @@
         <div class="row">${num('x', f.x)}${num('y', f.y)}${num('z', f.z || 0)}</div>
         ${f.alt ? `<p class="hint">Swaps to <b>${f.alt}</b>${f.due ? ' when ' + f.due.join(' / ') + ' is overdue' : f.blink ? ' (blinks)' : ''}. <button class="mini" data-act="detach">Remove swap</button></p>` : ''}
         ${f.mess ? `<p class="hint">Only appears when ${f.mess.join(' / ')} is overdue. <button class="mini" data-act="unmess">Always show</button></p>` : ''}
+        <div class="row"><button data-act="rotl">⟲ Turn left</button><button data-act="rotr">⟳ Turn right</button><button data-act="flip">⇋ Flip</button><span class="hint" style="margin:0">${f.rot || 0}°${f.flip ? ' · flipped' : ''}</span></div>
         <label class="chk"><input type="checkbox" data-f="floor" ${f.floor ? 'checked' : ''}> Floor-level (rug / mat, drawn under everything)</label>`;
     } else if (isRect(sel)) {
       const r = sel.ref;
@@ -288,6 +289,11 @@
       else if (arrFor(sel.kind)) { const arr = arrFor(sel.kind); arr.splice(arr.indexOf(sel.ref), 1); }
       sel = null;
     }
+    if (sel && sel.kind === 'furn' && (a === 'rotl' || a === 'rotr')) {
+      const r = (((sel.ref.rot || 0) + (a === 'rotr' ? 90 : 270)) % 360);
+      if (r) sel.ref.rot = r; else delete sel.ref.rot;
+    }
+    if (sel && sel.kind === 'furn' && a === 'flip') { if (sel.ref.flip) delete sel.ref.flip; else sel.ref.flip = true; }
     if (sel && a === 'detach') { delete sel.ref.alt; delete sel.ref.due; delete sel.ref.blink; }
     if (sel && a === 'unmess') delete sel.ref.mess;
     if (sel && a === 'back') { const i = L.floors.indexOf(sel.ref); L.floors.splice(i, 1); L.floors.unshift(sel.ref); }
@@ -350,6 +356,8 @@
     const st = e.shiftKey ? 8 : 1;
     const m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
     if (m) { e.preventDefault(); nudge(m[0], m[1]); }
+    if (sel.kind === 'furn' && e.key.toLowerCase() === 'r') { e.preventDefault(); act(e.shiftKey ? 'rotl' : 'rotr'); }
+    if (sel.kind === 'furn' && e.key.toLowerCase() === 'f') { e.preventDefault(); act('flip'); }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); act('del'); }
   });
 
