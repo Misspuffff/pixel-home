@@ -14,13 +14,13 @@ window.LAYOUT_DEFAULT = {
     {"tile":"floor_concrete","x":344,"y":352,"w":256,"h":472}
   ],
   "rooms": [
-    {"id":"bath","zone":"bath","group":"bath_laundry","x":245,"y":0,"w":147,"h":144},
-    {"id":"laundry","zone":"laundry","group":"bath_laundry","x":392,"y":136,"w":96,"h":130},
-    {"id":"bed","zone":"bed","group":"bed_studio","x":0,"y":0,"w":245,"h":232},
+    {"id":"bath","zone":"bath","group":"bath_laundry","x":245,"y":0,"w":147,"h":144,"wall":36},
+    {"id":"laundry","zone":"laundry","group":"bath_laundry","x":392,"y":136,"w":96,"h":130,"wall":36},
+    {"id":"bed","zone":"bed","group":"bed_studio","x":0,"y":0,"w":245,"h":232,"wall":36},
     {"id":"studio","zone":"studio","group":"bed_studio","x":0,"y":232,"w":245,"h":216},
-    {"id":"living","zone":"living","group":"living_kitchen","x":0,"y":448,"w":345,"h":224},
+    {"id":"living","zone":"living","group":"living_kitchen","x":0,"y":448,"w":345,"h":224,"wall":36},
     {"id":"dining","zone":"living","group":"living_kitchen","x":0,"y":672,"w":345,"h":154},
-    {"id":"kitchen","zone":"kitchen","group":"living_kitchen","x":345,"y":352,"w":255,"h":473},
+    {"id":"kitchen","zone":"kitchen","group":"living_kitchen","x":345,"y":352,"w":255,"h":473,"wall":36},
     {"id":"porch","zone":"porch","group":"living_kitchen","x":0,"y":824,"w":600,"h":75}
   ],
   "doors": [

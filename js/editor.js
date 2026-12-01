@@ -1,7 +1,7 @@
 // Layout editor (edit.html only). Edits the live LAYOUT object, autosaves a draft to
 // localStorage, and exports a complete js/layout.js. Touch-first: everything is pointer events.
 (function () {
-  const EDITOR_VERSION = 'editor v5 (facing arrow, floor lines)';
+  const EDITOR_VERSION = 'editor v6 (Stardew walls, facing arrow, floor lines)';
   const DRAFT_AT_KEY = LAYOUT_DRAFT_KEY + '_at';
   const L = window.LAYOUT;
   const $ = s => document.querySelector(s);
@@ -234,6 +234,7 @@
       const r = sel.ref;
       h += `<div class="row"><strong>${sel.kind[0].toUpperCase() + sel.kind.slice(1)}</strong></div>`;
       if (sel.kind === 'room') h += `<div class="row"><label class="n">id<input data-f="id" value="${r.id}"></label><label class="n">zone<input data-f="zone" list="zones" value="${r.zone}"></label><label class="n">tab<select data-f="group">${opt(GROUPS, r.group)}</select></label></div>
+        <div class="row">${num('wall', r.wall || 0)}<span class="hint" style="margin:0 0 0 8px">back-wall height (px) along the room's top edge; 0 = none</span></div>
         <label class="chk"><input type="checkbox" data-f="led" ${r.led ? 'checked' : ''}> Purple LED strip along the top</label>`;
       if (sel.kind === 'floor') h += `<div class="row"><label class="n">tile<select data-f="tile">${opt(FLOOR_TILES, r.tile)}</select></label><button class="mini" data-act="back">Send back</button><button class="mini" data-act="front">Bring front</button></div>`;
       if (sel.kind === 'door') h += `<div class="row"><label class="n">zone<input data-f="zone" list="zones" value="${r.zone}"></label><label class="n">floor<select data-f="tile">${opt(FLOOR_TILES, r.tile || 'floor_concrete')}</select></label></div>`;
@@ -279,6 +280,7 @@
     if (sel.kind === 'furn' && f === 'z' && !v) delete sel.ref.z;
     if (sel.kind === 'furn' && f === 'floor' && !v) delete sel.ref.floor;
     if (sel.kind === 'room' && f === 'led' && !v) delete sel.ref.led;
+    if (sel.kind === 'room' && f === 'wall' && !v) delete sel.ref.wall;
     changed(true); renderPanel();
   });
   document.addEventListener('click', e => {

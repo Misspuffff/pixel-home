@@ -80,6 +80,29 @@ function sprite(c, name, cx, baseY, o) {
   c.restore();
 }
 
+// Back wall: the north wall of a room seen face-on, as a band across its top edge. Furniture that
+// stands against it is drawn over it (its floor line sits at or below the band's bottom).
+const WALL_STYLE = {
+  bed:     { base: '#3f8f98', mark: '#4fa5ad', dots: true },
+  bath:    { base: '#9db8bd', mark: '#abc5ca' },
+  laundry: { base: '#9db8bd', mark: '#abc5ca' },
+  _:       { base: '#8f8a9c', mark: '#9a95a8' },                                   // the grey-lilac walls in the photos
+};
+function drawWall(c, r) {
+  const st = WALL_STYLE[r.zone] || WALL_STYLE._, h = r.wall;
+  c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, h); c.clip();
+  c.fillStyle = st.base; c.fillRect(r.x, r.y, r.w, h);
+  c.fillStyle = st.mark;
+  if (st.dots) { for (let y = r.y + 6; y < r.y + h - 8; y += 8) for (let x = r.x + ((y / 8) % 2 ? 4 : 0); x < r.x + r.w; x += 8) c.fillRect(x, y, 2, 2); }
+  else for (let x = r.x + 12; x < r.x + r.w; x += 24) c.fillRect(x, r.y, 1, h - 6);
+  c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(r.x, r.y, r.w, 2);                    // crown
+  c.fillStyle = '#e9e1d3'; c.fillRect(r.x, r.y + h - 6, r.w, 6);                      // baseboard
+  c.fillStyle = '#b9ae9c'; c.fillRect(r.x, r.y + h - 2, r.w, 2);
+  const g = c.createLinearGradient(0, r.y + h, 0, r.y + h + 8);                       // contact shadow on the floor
+  g.addColorStop(0, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.restore(); c.fillStyle = g; c.fillRect(r.x, r.y + h, r.w, 8);
+}
+
 function tileFill(c, tile, x, y, w, h) {
   const r = ATLAS_RECTS[tile];
   c.save();
@@ -101,6 +124,7 @@ function buildFloorLayer() {
   c.imageSmoothingEnabled = false;
 
   LAYOUT.floors.forEach(f => tileFill(c, f.tile, f.x, f.y, f.w, f.h));
+  LAYOUT.rooms.forEach(r => { if (r.wall) drawWall(c, r); });                    // Stardew-style back walls
   LAYOUT.furn.filter(f => f.floor).forEach(f => sprite(c, f.n, f.x, f.y, f));   // rugs & mats
 
   // purple LED strip along the top of any room flagged `led` (the real kitchen has one)

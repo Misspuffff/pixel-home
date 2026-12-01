@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Life Kiosk — Layout Editor</title>
 <link rel="icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=20261130g">
+<link rel="stylesheet" href="css/style.css?v=20261130h">
 <style>
   html, body { height: 100%; }
   body { overflow: auto; }
@@ -75,12 +75,13 @@
       <select id="mode" aria-label="Preview state"><option value="messy" selected>Show: messy</option><option value="clean">Show: clean</option><option value="live">Show: live</option></select>
     </div>
     <div class="card"><h3>EDIT</h3><div id="layers" class="pick"></div><div id="props"></div></div>
-    <div class="card"><details id="persp"><summary><h3 style="display:inline">PERSPECTIVE CHEAT-SHEET</h3></summary>
-      <p class="hint"><b>The camera is south of the room, tilted down.</b> You always see a piece's <b>top</b> and its <b>south-facing side</b>, never the north side.</p>
-      <p class="hint"><b>The red dot is where it touches the floor.</b> Its y is its depth: larger y = closer to you = drawn in front. Turn on <i>Floor lines</i> to see every piece's line.</p>
-      <p class="hint"><b>Footprint is a thin strip, not the whole sprite.</b> A fridge is tall but only a few px deep, so put its floor line against the wall, not its top edge.</p>
-      <p class="hint"><b>Rotate = which way the front faces.</b> The white arrow shows it: 0° faces you (south), 90° west, 180° north (you see its back), 270° east.</p>
-      <p class="hint"><b>Runs of cabinets:</b> overlap each piece by its top-face height and let the southern one draw over the northern one, so you see one long top and a single end cap.</p>
+    <div class="card"><details id="persp"><summary><h3 style="display:inline">PERSPECTIVE · STARDEW RULES</h3></summary>
+      <p class="hint"><b>1 · Floor is a flat plan, 1:1.</b> Rooms are plain rectangles. Nothing on the floor is squashed.</p>
+      <p class="hint"><b>2 · Everything else is seen from the front, a little from above.</b> Pieces show their front (or south side) plus a thin strip of top. You never see a north face.</p>
+      <p class="hint"><b>3 · The back wall is a band along each room's top edge.</b> Set <i>wall</i> on a room (Rooms layer). Furniture against it has its floor line at or just under the band's bottom, so it overlaps the wall.</p>
+      <p class="hint"><b>4 · Depth = the red floor line.</b> Bigger y draws in front. Turn on <i>Floor lines</i> to see them. A piece's footprint is a shallow strip at the bottom of its sprite.</p>
+      <p class="hint"><b>5 · Rotate = which way the front faces</b> (white arrow): 0° south, 90° west, 180° north (back view), 270° east. Side views are slimmer than front views.</p>
+      <p class="hint"><b>6 · Runs of cabinets</b> touch end to end; each piece overlaps the one north of it so you see one top and one end cap.</p>
     </details></div>
     <div class="card"><h3>ADD FURNITURE</h3><input id="traySearch" placeholder="Search sprites… (sofa, plant, lamp)"><div id="tray"></div></div>
     <div class="card">
@@ -95,14 +96,14 @@
   </div>
 </div>
 <script>window.EDIT_MODE = true;</script>
-<script src="assets/manifest.js?v=20261130g"></script>
-<script src="js/layout.js?v=20261130g"></script>
-<script src="js/layout-loader.js?v=20261130g"></script>
-<script src="js/data.js?v=20261130g"></script>
-<script src="js/game.js?v=20261130g"></script>
-<script src="js/render.js?v=20261130g"></script>
-<script src="js/ui.js?v=20261130g"></script>
-<script src="js/main.js?v=20261130g"></script>
-<script src="js/editor.js?v=20261130g"></script>
+<script src="assets/manifest.js?v=20261130h"></script>
+<script src="js/layout.js?v=20261130h"></script>
+<script src="js/layout-loader.js?v=20261130h"></script>
+<script src="js/data.js?v=20261130h"></script>
+<script src="js/game.js?v=20261130h"></script>
+<script src="js/render.js?v=20261130h"></script>
+<script src="js/ui.js?v=20261130h"></script>
+<script src="js/main.js?v=20261130h"></script>
+<script src="js/editor.js?v=20261130h"></script>
 </body>
 </html>
