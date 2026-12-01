@@ -14,7 +14,8 @@ function loadImg(src) {
     const im = new Image();
     im.onload = () => resolve(im);
     im.onerror = () => reject(new Error('Could not load ' + src));
-    im.src = `${src}?v=${ASSET_VERSION}`;
+    // single-file build (tools/build_single.py) ships the images inside the HTML as base64
+    im.src = (window.EMBEDDED && window.EMBEDDED[src]) || `${src}?v=${ASSET_VERSION}`;
   });
 }
 
