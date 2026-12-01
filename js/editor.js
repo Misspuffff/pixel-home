@@ -1,6 +1,8 @@
 // Layout editor (edit.html only). Edits the live LAYOUT object, autosaves a draft to
 // localStorage, and exports a complete js/layout.js. Touch-first: everything is pointer events.
 (function () {
+  const EDITOR_VERSION = 'editor v4 (rotate, flip, import)';
+  const DRAFT_AT_KEY = LAYOUT_DRAFT_KEY + '_at';
   const L = window.LAYOUT;
   const $ = s => document.querySelector(s);
   const WORLD = { w: WORLD_W, h: WORLD_H };
@@ -34,7 +36,14 @@
   function changed(rebuild) {
     if (rebuild) rebuildFloorLayer();
     try { localStorage.setItem(LAYOUT_DRAFT_KEY, JSON.stringify(L)); } catch (e) {}
-    $('#draftNote').textContent = 'Draft saved on this device';
+    try { localStorage.setItem(DRAFT_AT_KEY, new Date().toLocaleString()); } catch (e) {}
+    draftNote();
+  }
+
+  function draftNote() {
+    let at = ''; try { at = localStorage.getItem(DRAFT_AT_KEY) || ''; } catch (e) {}
+    const used = window.LAYOUT_FROM_DRAFT || undo.length || at;
+    $('#draftNote').textContent = (used ? 'Draft saved on THIS device' + (at ? ' (' + at + ')' : '') + '. Other devices will not see it until you commit it.' : 'Nothing edited yet: showing the layout from the repo.') + ' · ' + EDITOR_VERSION;
   }
 
   // ---------- geometry helpers ----------
@@ -208,7 +217,6 @@
         <div class="row">${num('x', f.x)}${num('y', f.y)}${num('z', f.z || 0)}</div>
         ${f.alt ? `<p class="hint">Swaps to <b>${f.alt}</b>${f.due ? ' when ' + f.due.join(' / ') + ' is overdue' : f.blink ? ' (blinks)' : ''}. <button class="mini" data-act="detach">Remove swap</button></p>` : ''}
         ${f.mess ? `<p class="hint">Only appears when ${f.mess.join(' / ')} is overdue. <button class="mini" data-act="unmess">Always show</button></p>` : ''}
-        <div class="row"><button data-act="rotl">⟲ Turn left</button><button data-act="rotr">⟳ Turn right</button><button data-act="flip">⇋ Flip</button><span class="hint" style="margin:0">${f.rot || 0}°${f.flip ? ' · flipped' : ''}</span></div>
         <label class="chk"><input type="checkbox" data-f="floor" ${f.floor ? 'checked' : ''}> Floor-level (rug / mat, drawn under everything)</label>`;
     } else if (isRect(sel)) {
       const r = sel.ref;
@@ -222,17 +230,26 @@
       const p = sel.get();
       h += `<div class="row"><strong>${sel.full}</strong></div><div class="row">${num('x', sel.hall ? L.hallX : p[0])}${sel.hall ? '' : num('y', p[1])}</div>`;
     }
-    if (sel) {
-      h += `<div class="row nudge"><button data-nudge="-1,0">◀</button><button data-nudge="0,-1">▲</button><button data-nudge="0,1">▼</button><button data-nudge="1,0">▶</button>
-        ${sel.kind !== 'spot' ? '<button data-act="dup">Duplicate</button>' : ''}
-        ${sel.kind !== 'spot' || sel.rest !== undefined ? '<button class="danger" data-act="del">Delete</button>' : ''}</div>`;
-    }
     if (layer === 'spots') h += '<div class="row"><button data-act="addrest">+ Ivy lounge spot</button></div>';
     if (layer === 'rooms') h += '<div class="row"><button data-act="addroom">+ Room</button></div>';
     if (layer === 'floors') h += '<div class="row"><button data-act="addfloor">+ Floor patch</button></div>';
     if (layer === 'doors') h += '<div class="row"><button data-act="adddoor">+ Door</button></div>';
     h += '<datalist id="zones">' + ZONES.map(z => `<option value="${z}">`).join('') + '</datalist>';
     $('#props').innerHTML = h;
+    renderSelBar();
+  }
+  // Sticky action bar: always visible (even when the panel is scrolled) while something is selected.
+  function renderSelBar() {
+    const bar = $('#selbar');
+    if (!sel) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+    const name = sel.kind === 'furn' ? sel.ref.n : sel.kind === 'spot' ? sel.full : sel.kind + (sel.ref.id ? ' ' + sel.ref.id : sel.ref.zone ? ' ' + sel.ref.zone : '');
+    const f = sel.kind === 'furn' ? sel.ref : null;
+    bar.style.display = 'flex';
+    bar.innerHTML = `<span class="selname">${name}${f && (f.rot || f.flip) ? ` <em>${f.rot || 0}°${f.flip ? ' flipped' : ''}</em>` : ''}</span>
+      ${f ? '<button data-act="rotl" title="Turn left">⟲</button><button data-act="rotr" title="Turn right">⟳ Rotate</button><button data-act="flip" title="Flip">⇋ Flip</button>' : ''}
+      <button data-nudge="-1,0">◀</button><button data-nudge="0,-1">▲</button><button data-nudge="0,1">▼</button><button data-nudge="1,0">▶</button>
+      ${sel.kind !== 'spot' ? '<button data-act="dup">⧉ Copy</button>' : ''}
+      ${sel.kind !== 'spot' || sel.rest !== undefined ? '<button class="danger" data-act="del">🗑 Delete</button>' : ''}`;
   }
   function syncNumbers() {
     if (!sel) return;
@@ -310,6 +327,7 @@
   $('#snap').addEventListener('change', e => { snap = +e.target.value; });
   $('#grid').addEventListener('change', e => { showGrid = e.target.checked; });
   $('#mode').addEventListener('change', e => { mode = e.target.value; });
+  $('#importGo').addEventListener('click', importText);
   document.querySelectorAll('[data-top]').forEach(b => b.addEventListener('click', () => act(b.dataset.top)));
   $('#preview').addEventListener('click', () => { changed(false); window.open('index.html?draft', '_blank'); });
 
@@ -344,6 +362,15 @@
     const done = ok => { $('#exportMsg').textContent = ok ? `Copied (${t.length} characters). Paste it into a message to me.` : 'Select all in the box below and copy it.'; if (!ok) { box.focus(); box.select(); } };
     try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   }
+  function importText() {
+    const t = $('#importBox').value, msg = $('#importMsg');
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    let o; try { o = JSON.parse(t.slice(i, j + 1)); } catch (err) { msg.textContent = 'That is not a layout. Paste the whole text from "Copy layout".'; return; }
+    if (!o || o.v !== 1 || !['floors', 'rooms', 'doors', 'furn'].every(k => Array.isArray(o[k])) || !o.stands || !o.ivy || !Array.isArray(o.ivy.rest) || !o.focus) { msg.textContent = 'That does not look like a Life Kiosk layout.'; return; }
+    if (!confirm('Replace the layout on this device with the pasted one?')) return;
+    pushUndo(); Object.keys(L).forEach(k => delete L[k]); Object.assign(L, o);
+    sel = null; applyStands(); changed(true); renderPanel(); msg.textContent = 'Loaded. Undo brings your previous layout back.'; $('#importBox').value = '';
+  }
   function exportDownload() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([layoutText()], { type: 'text/javascript' })); a.download = 'layout.js'; a.click();
   }
@@ -366,7 +393,7 @@
     resizeCanvas(); window.addEventListener('resize', resizeCanvas);
     applyStands();
     await initSprites();
-    buildTray(); renderPanel();
+    buildTray(); renderPanel(); draftNote();
     const loop = () => { try { updateActors(); drawWorld(); } catch (err) { console.error(err); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }

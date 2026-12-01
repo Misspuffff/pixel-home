@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Life Kiosk — Layout Editor</title>
 <link rel="icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261130d">
 <style>
   html, body { height: 100%; }
   body { overflow: auto; }
@@ -22,7 +22,7 @@
   /* portrait: map on top, panel scrolls underneath */
   @media (max-aspect-ratio: 1/1) {
     .ed { flex-direction: column; }
-    .ed .stage canvas#gameCanvas { width: min(100%, calc((100dvh - 330px) * 2 / 3)); height: auto; aspect-ratio: 2/3; }
+    .ed .stage canvas#gameCanvas { width: min(100%, calc((100dvh - 400px) * 2 / 3)); height: auto; aspect-ratio: 2/3; }
     .ed .stage { justify-content: center; }
   }
   .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -51,6 +51,11 @@
   #exportBox { display: none; width: 100%; height: 90px; margin-top: 6px; background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: 11px monospace; user-select: text; }
   #traySearch { width: 100%; background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px; font-size: 14px; }
   .small { font-size: 11px; color: var(--muted); }
+  .selbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin-bottom: 8px; background: #2a201c; border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  .selbar button { background: var(--panel-light); color: var(--text); border: 1px solid var(--border-hi); border-radius: 8px; padding: 8px 11px; font-size: 14px; font-weight: 800; min-height: 42px; min-width: 42px; }
+  .selname { flex: 1 1 100%; font-size: 12px; font-weight: 800; color: var(--accent); word-break: break-all; }
+  .selname em { color: var(--muted); font-style: normal; font-weight: 600; }
+  #importBox { width: 100%; height: 60px; margin-top: 6px; background: #14100e; color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: 11px monospace; }
 </style>
 </head>
 <body>
@@ -60,6 +65,7 @@
     <div class="canvas-error" id="canvasError" style="display:none"></div>
   </div>
   <div class="side">
+    <div id="selbar" class="selbar" style="display:none"></div>
     <div class="bar">
       <button data-top="undo">↶ Undo</button>
       <button data-top="redo">↷ Redo</button>
@@ -73,19 +79,22 @@
       <h3>FINISH</h3>
       <div class="bar"><button data-top="copy">Copy layout</button><button data-top="download">Download layout.js</button><button id="preview">Preview in game ↗</button><button data-top="reset" class="danger">Reset draft</button></div>
       <div id="exportMsg" class="small"></div><textarea id="exportBox" readonly></textarea>
-      <div id="draftNote" class="small">Changes autosave as a draft on this device.</div>
+      <div id="draftNote" class="small"></div>
+      <div class="small" style="margin-top:10px;color:var(--accent);font-weight:800">LOAD A LAYOUT FROM ANOTHER DEVICE</div>
+      <textarea id="importBox" placeholder="Paste the text you copied with “Copy layout” on your other device"></textarea>
+      <div class="bar" style="margin-top:6px"><button id="importGo">Load pasted layout</button></div><div id="importMsg" class="small"></div>
     </div>
   </div>
 </div>
 <script>window.EDIT_MODE = true;</script>
-<script src="assets/manifest.js"></script>
-<script src="js/layout.js"></script>
-<script src="js/layout-loader.js"></script>
-<script src="js/data.js"></script>
-<script src="js/game.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
-<script src="js/editor.js"></script>
+<script src="assets/manifest.js?v=20261130d"></script>
+<script src="js/layout.js?v=20261130d"></script>
+<script src="js/layout-loader.js?v=20261130d"></script>
+<script src="js/data.js?v=20261130d"></script>
+<script src="js/game.js?v=20261130d"></script>
+<script src="js/render.js?v=20261130d"></script>
+<script src="js/ui.js?v=20261130d"></script>
+<script src="js/main.js?v=20261130d"></script>
+<script src="js/editor.js?v=20261130d"></script>
 </body>
 </html>
