@@ -1,19 +1,19 @@
 // Layout editor (edit.html only). Edits the live LAYOUT object, autosaves a draft to
 // localStorage, and exports a complete js/layout.js. Touch-first: everything is pointer events.
 (function () {
-  const EDITOR_VERSION = 'editor v4 (rotate, flip, import)';
+  const EDITOR_VERSION = 'editor v5 (facing arrow, floor lines)';
   const DRAFT_AT_KEY = LAYOUT_DRAFT_KEY + '_at';
   const L = window.LAYOUT;
   const $ = s => document.querySelector(s);
   const WORLD = { w: WORLD_W, h: WORLD_H };
-  const FLOOR_TILES = ['floor_concrete', 'floor_carpet', 'floor_tile', 'floor_blonde', 'floor_wood', 'floor_wood_b', 'floor_tile_b', 'floor_deck', 'wall_cream'];
+  const FLOOR_TILES = ['floor_concrete', 'floor_carpet', 'floor_tile', 'floor_blonde', 'floor_wood', 'floor_wood_b', 'floor_tile_b', 'floor_deck', 'floor_void', 'wall_cream'];
   const ZONES = ['bath', 'laundry', 'bed', 'studio', 'living', 'kitchen', 'porch'];
   const GROUPS = ['bath_laundry', 'bed_studio', 'living_kitchen'];
   const LAYERS = [
     ['furn', 'Furniture'], ['rooms', 'Rooms'], ['floors', 'Floors'], ['doors', 'Doors'], ['spots', 'Spots'], ['walk', 'Test walk']
   ];
 
-  let layer = 'furn', sel = null, snap = 8, showGrid = true, mode = 'messy';
+  let layer = 'furn', sel = null, snap = 8, showGrid = true, showDepth = true, mode = 'messy';
   let undo = [], redo = [], drag = null, trayBuilt = false;
 
   // ---------- preview state: clean / messy / live ----------
@@ -174,8 +174,20 @@
         c.fillStyle = '#181311'; c.font = 'bold 8px monospace'; c.textAlign = 'center'; c.fillText(s.label, px, py + 3);
       });
     }
+    if (showDepth && layer === 'furn') {                    // each piece's floor line = its depth in the scene
+      c.lineWidth = 1; c.strokeStyle = 'rgba(224,82,82,0.55)';
+      L.furn.forEach(f => { if (f.floor) return; const b = furnBox(f); c.beginPath(); c.moveTo(b.x + 1, f.y + .5); c.lineTo(b.x + b.w - 1, f.y + .5); c.stroke(); });
+    }
     if (sel && sel.kind === 'furn') {
       const b = furnBox(sel.ref);
+      const rot = ((sel.ref.rot || 0) % 360 + 360) % 360, fl = !!sel.ref.flip;
+      let dx = rot === 90 ? -1 : rot === 270 ? 1 : 0, dy = rot === 0 ? 1 : rot === 180 ? -1 : 0;
+      if (fl && dx && !/^(stool_|trash_|bin_|plant_|tree_|squish_)/.test(sel.ref.n)) dx = -dx;
+      const ax = b.x + b.w / 2, ay = b.y + b.h / 2, len = 14;                // arrow = which way the front faces
+      c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax - dx * len, ay - dy * len); c.lineTo(ax + dx * len, ay + dy * len); c.stroke();
+      c.beginPath(); c.moveTo(ax + dx * (len + 7), ay + dy * (len + 7)); c.lineTo(ax + dx * len - dy * 6, ay + dy * len + dx * 6); c.lineTo(ax + dx * len + dy * 6, ay + dy * len - dx * 6); c.fill();
+      c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillStyle = '#181311'; c.fillRect(ax - 20, b.y + b.h + 3, 40, 12); c.fillStyle = '#fff';
+      c.fillText('faces ' + (dy > 0 ? 'S' : dy < 0 ? 'N' : dx < 0 ? 'W' : 'E'), ax, b.y + b.h + 12);
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([4, 3]); c.strokeRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); c.setLineDash([]);
       c.fillStyle = '#e05252'; c.fillRect(sel.ref.x - 2, sel.ref.y - 2, 4, 4);
     }
@@ -326,6 +338,7 @@
   // ---------- toolbar + tray ----------
   $('#snap').addEventListener('change', e => { snap = +e.target.value; });
   $('#grid').addEventListener('change', e => { showGrid = e.target.checked; });
+  $('#depth').addEventListener('change', e => { showDepth = e.target.checked; });
   $('#mode').addEventListener('change', e => { mode = e.target.value; });
   $('#importGo').addEventListener('click', importText);
   document.querySelectorAll('[data-top]').forEach(b => b.addEventListener('click', () => act(b.dataset.top)));

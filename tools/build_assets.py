@@ -292,6 +292,12 @@ def make_floors(S):
         off = (i * 11) % 32
         d.line([off, i * 8, off, i * 8 + 6], fill=hexc("b98a46"))
     S["floor_blonde"] = im
+    # outside the unit: dark hatch so cut-away corners read as "not apartment"
+    im = Image.new("RGBA", (32, 32), hexc("17131c"))
+    d = ImageDraw.Draw(im)
+    for k in range(-32, 64, 8):
+        d.line([k, 0, k + 31, 31], fill=hexc("211b29"))
+    S["floor_void"] = im
     # beige carpet (bedroom / studio)
     S["floor_carpet"] = noise_tile("bcab8e", ["ad9c80", "c9baa0", "b3a287"], 150)
     # stained concrete (kitchen / hall)

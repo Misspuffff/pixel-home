@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Life Kiosk — Layout Editor</title>
 <link rel="icon" href="assets/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=20261130e">
+<link rel="stylesheet" href="css/style.css?v=20261130g">
 <style>
   html, body { height: 100%; }
   body { overflow: auto; }
@@ -71,9 +71,17 @@
       <button data-top="redo">↷ Redo</button>
       <select id="snap" aria-label="Snap"><option value="1">Snap: off</option><option value="4">Snap 4</option><option value="8" selected>Snap 8</option><option value="16">Snap 16</option></select>
       <label class="chk" style="margin:0"><input type="checkbox" id="grid" checked> Grid</label>
+      <label class="chk" style="margin:0"><input type="checkbox" id="depth" checked> Floor lines</label>
       <select id="mode" aria-label="Preview state"><option value="messy" selected>Show: messy</option><option value="clean">Show: clean</option><option value="live">Show: live</option></select>
     </div>
     <div class="card"><h3>EDIT</h3><div id="layers" class="pick"></div><div id="props"></div></div>
+    <div class="card"><details id="persp"><summary><h3 style="display:inline">PERSPECTIVE CHEAT-SHEET</h3></summary>
+      <p class="hint"><b>The camera is south of the room, tilted down.</b> You always see a piece's <b>top</b> and its <b>south-facing side</b>, never the north side.</p>
+      <p class="hint"><b>The red dot is where it touches the floor.</b> Its y is its depth: larger y = closer to you = drawn in front. Turn on <i>Floor lines</i> to see every piece's line.</p>
+      <p class="hint"><b>Footprint is a thin strip, not the whole sprite.</b> A fridge is tall but only a few px deep, so put its floor line against the wall, not its top edge.</p>
+      <p class="hint"><b>Rotate = which way the front faces.</b> The white arrow shows it: 0° faces you (south), 90° west, 180° north (you see its back), 270° east.</p>
+      <p class="hint"><b>Runs of cabinets:</b> overlap each piece by its top-face height and let the southern one draw over the northern one, so you see one long top and a single end cap.</p>
+    </details></div>
     <div class="card"><h3>ADD FURNITURE</h3><input id="traySearch" placeholder="Search sprites… (sofa, plant, lamp)"><div id="tray"></div></div>
     <div class="card">
       <h3>FINISH</h3>
@@ -87,14 +95,14 @@
   </div>
 </div>
 <script>window.EDIT_MODE = true;</script>
-<script src="assets/manifest.js?v=20261130e"></script>
-<script src="js/layout.js?v=20261130e"></script>
-<script src="js/layout-loader.js?v=20261130e"></script>
-<script src="js/data.js?v=20261130e"></script>
-<script src="js/game.js?v=20261130e"></script>
-<script src="js/render.js?v=20261130e"></script>
-<script src="js/ui.js?v=20261130e"></script>
-<script src="js/main.js?v=20261130e"></script>
-<script src="js/editor.js?v=20261130e"></script>
+<script src="assets/manifest.js?v=20261130g"></script>
+<script src="js/layout.js?v=20261130g"></script>
+<script src="js/layout-loader.js?v=20261130g"></script>
+<script src="js/data.js?v=20261130g"></script>
+<script src="js/game.js?v=20261130g"></script>
+<script src="js/render.js?v=20261130g"></script>
+<script src="js/ui.js?v=20261130g"></script>
+<script src="js/main.js?v=20261130g"></script>
+<script src="js/editor.js?v=20261130g"></script>
 </body>
 </html>
